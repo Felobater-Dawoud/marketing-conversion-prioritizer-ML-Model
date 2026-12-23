@@ -75,7 +75,7 @@ Evaluated once on the final 9,043 chronological test records (F1-optimal thresho
 | Precision / Recall / F1 | **0.5456 / 0.3060 / 0.3921** | — | Confusion matrix: TP 874, FP 728, FN 1,982, TN 5,459 |
 | Accuracy | **0.7003** | — | Beats majority baseline (0.6842) |
 | Lift@10% (Precision@10%) | **1.534×** (48.5%) | `>= 2.0×` | Shifted 31.6% base rate caps theoretical max lift at 3.17× |
-| Lift@20% (Recall@20%) | **1.732×** (34.6%) | — | Top quintile captures 34.6% of all test conversions |
+| Lift@20% (Recall@20%) | **1.716×** (34.3%) | — | Top quintile captures 34.3% of all test conversions |
 | Calibration ECE | **0.2215** (raw `0.2350`) | `<= 0.05` | Validation raw ECE was 0.0491; drift driven by temporal base-rate shift |
 
 **Temporal Base-Rate Shift Note:** Campaign acceptance rose sharply over the collection period from **5.81%** (training) and **13.12%** (validation) to **31.58%** (test). While ranking discrimination remains above target (`ROC-AUC = 0.7066`), probability calibration and top-decile lift naturally compress under severe upward prevalence shift, demonstrating the need for periodic recalibration in production.
