@@ -5,24 +5,24 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
-  Eye,
   Info,
   Loader2,
-  Percent,
+  RotateCcw,
   Search,
   ShieldAlert,
-  Target,
-  TrendingUp,
-  Users,
+  Upload,
 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { KpiCard } from "@/components/ui/kpi-card";
-import { Progress } from "@/components/ui/progress";
-import { Separator } from "@/components/ui/separator";
 import {
   Sheet,
   SheetContent,
@@ -40,6 +40,7 @@ import {
 } from "@/components/ui/table";
 import { CsvDropzone } from "@/components/CsvDropzone";
 import { PriorityBadge } from "@/components/PriorityBadge";
+import { ScoreHeader } from "@/components/ScoreHeader";
 import { ShapDriversChart } from "@/components/ShapDriversChart";
 import { cn } from "@/lib/utils";
 import type { BatchResult, BatchRow, Metadata, PriorityTier, RowExplanation } from "@/types";
@@ -52,7 +53,6 @@ interface BatchPrioritizerViewProps {
   isRowLoading: boolean;
   onUploadCsv: (filename: string, csvText: string) => void;
   onLoadDemo: () => void;
-  onClearBatch: () => void;
   onInspectRow: (rowIdx: number) => void;
 }
 
@@ -67,7 +67,6 @@ export function BatchPrioritizerView({
   isRowLoading,
   onUploadCsv,
   onLoadDemo,
-  onClearBatch,
   onInspectRow,
 }: BatchPrioritizerViewProps) {
   const [tierFilter, setTierFilter] = React.useState<"All" | PriorityTier>("All");
@@ -75,10 +74,15 @@ export function BatchPrioritizerView({
   const [sortKey, setSortKey] = React.useState<SortKey>("rank");
   const [sortAsc, setSortAsc] = React.useState(true);
   const [page, setPage] = React.useState(1);
+  const [uploadOpen, setUploadOpen] = React.useState(false);
   const [sheetOpen, setSheetOpen] = React.useState(false);
   const [selectedRow, setSelectedRow] = React.useState<BatchRow | null>(null);
   const [showRejected, setShowRejected] = React.useState(false);
   const sheetHeaderRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    setPage(1);
+  }, [batchResult?.filename, tierFilter, searchQuery, sortKey, sortAsc]);
 
   React.useEffect(() => {
     if (sheetOpen) {
@@ -89,13 +93,9 @@ export function BatchPrioritizerView({
     }
   }, [sheetOpen, selectedRow?.rowIdx]);
 
-  // Reset pagination when batch or filters change
-  React.useEffect(() => {
-    setPage(1);
-  }, [batchResult?.filename, tierFilter, searchQuery, sortKey, sortAsc]);
-
   const rows = batchResult?.rows ?? [];
   const kpis = batchResult?.kpis;
+  const isCustomUpload = Boolean(batchResult && batchResult.filename !== "sample_leads.csv");
 
   const filteredRows = React.useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -113,12 +113,10 @@ export function BatchPrioritizerView({
         r.tier.toLowerCase().includes(q)
       );
     });
-
-    const sorted = [...list].sort((a, b) => {
+    return [...list].sort((a, b) => {
       const diff = Number(a[sortKey]) - Number(b[sortKey]);
       return sortAsc ? diff : -diff;
     });
-    return sorted;
   }, [rows, tierFilter, searchQuery, sortKey, sortAsc]);
 
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
@@ -126,12 +124,18 @@ export function BatchPrioritizerView({
   const pagedRows = filteredRows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   const handleSort = (key: SortKey) => {
-    if (sortKey === key) {
-      setSortAsc((prev) => !prev);
-    } else {
+    if (sortKey === key) setSortAsc((p) => !p);
+    else {
       setSortKey(key);
       setSortAsc(key === "rank");
     }
+  };
+
+  const handleFileUpload = (filename: string, csvText: string) => {
+    setUploadOpen(false);
+    setSheetOpen(false);
+    setSelectedRow(null);
+    onUploadCsv(filename, csvText);
   };
 
   const handleRowClick = (row: BatchRow) => {
@@ -158,69 +162,151 @@ export function BatchPrioritizerView({
     selectedRow && rowExplanation?.ok && rowExplanation.rowIdx === selectedRow.rowIdx;
 
   return (
-    <div className={cn("space-y-6", sheetOpen && "min-h-[760px]")}>
-      {/* Upload Dropzone */}
-      <CsvDropzone
-        onFileSelected={onUploadCsv}
-        onLoadDemo={onLoadDemo}
-        isLoading={isBatchLoading}
-        activeFilename={batchResult?.filename ?? null}
-        onClear={
-          batchResult
-            ? () => {
+    <div className={cn("flex flex-col", sheetOpen && "min-h-[840px]")}>
+      {/* Compact Top Toolbar */}
+      <div className="flex flex-col gap-3 border-b border-zinc-200 px-6 py-5 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-lg font-semibold tracking-tight text-zinc-950">Campaign Queue</h1>
+            {isBatchLoading && <Loader2 className="size-3.5 animate-spin text-zinc-500" />}
+          </div>
+          <p className="mt-0.5 text-xs text-zinc-500 tabular-nums">
+            {batchResult
+              ? `${batchResult.filename} · ${(batchResult.validRows ?? 0).toLocaleString()} scored leads · delimiter "${batchResult.separator ?? ","}"`
+              : "Ranked pre-call contact list sorted by calibrated acceptance probability"}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Dialog open={uploadOpen} onOpenChange={setUploadOpen}>
+            <DialogTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 border-zinc-200 bg-white px-3 text-xs text-zinc-800 hover:bg-zinc-50"
+              >
+                <Upload className="size-3.5" />
+                Upload CSV
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="border-zinc-200 bg-white sm:max-w-lg">
+              <DialogHeader>
+                <DialogTitle className="text-base font-semibold text-zinc-950">
+                  Upload Campaign Leads CSV
+                </DialogTitle>
+                <DialogDescription className="text-xs text-zinc-500">
+                  Drop a comma- or semicolon-delimited export containing the 15 pre-call features.
+                </DialogDescription>
+              </DialogHeader>
+              <CsvDropzone onFileSelected={handleFileUpload} isLoading={isBatchLoading} />
+            </DialogContent>
+          </Dialog>
+
+          {isCustomUpload && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={isBatchLoading}
+              onClick={() => {
                 setSheetOpen(false);
                 setSelectedRow(null);
-                onClearBatch();
-              }
-            : undefined
-        }
-      />
+                onLoadDemo();
+              }}
+              className="h-8 gap-1.5 px-2.5 text-xs text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950"
+            >
+              <RotateCcw className="size-3.5" />
+              Reset to Demo
+            </Button>
+          )}
 
-      {/* Empty State Prompt before first upload/demo */}
-      {!batchResult && (
-        <Card className="border-border bg-card shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-          <CardContent className="grid gap-6 py-8 md:grid-cols-3">
-            <div className="space-y-1.5">
-              <p className="text-xs font-semibold tracking-wider text-primary uppercase">Step 1 · Upload</p>
-              <h3 className="text-sm font-semibold text-foreground">Drop Any Campaign Export</h3>
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                Supports both standard comma (<code className="font-mono">,</code>) and UCI semicolon (
-                <code className="font-mono">;</code>) CSV exports. Post-call columns like{" "}
-                <code className="font-mono">duration</code> or <code className="font-mono">y</code> are stripped with a
-                notice.
+          <Button
+            type="button"
+            size="sm"
+            disabled={!batchResult?.ok || !batchResult.exportCsv}
+            onClick={handleDownloadCsv}
+            className="h-8 gap-1.5 bg-zinc-900 px-3.5 text-xs text-white hover:bg-zinc-800"
+          >
+            <Download className="size-3.5" />
+            Download Prioritized CSV
+          </Button>
+        </div>
+      </div>
+
+      {/* Flat 4-Column Hairline KPI Strip (Zero Nested Boxes, Zero Fake Sparklines) */}
+      {batchResult?.ok && kpis && (
+        <section
+          aria-label="Campaign metrics"
+          className="grid grid-cols-2 divide-y divide-zinc-200 border-b border-zinc-200 sm:divide-x sm:divide-y-0 lg:grid-cols-4"
+        >
+          <div className="px-6 py-4 lg:px-8">
+            <p className="text-[11px] font-medium text-zinc-500">Valid Leads</p>
+            <p className="mt-1 font-[var(--font-display)] text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums">
+              {kpis.validLeads.toLocaleString()}
+            </p>
+            <p className="mt-1 text-[11px] text-zinc-500 tabular-nums">
+              {(batchResult.rejectedRowsCount ?? 0) === 0
+                ? `100% valid of ${(batchResult.totalRawRows ?? kpis.validLeads).toLocaleString()}`
+                : `${batchResult.rejectedRowsCount} rejected of ${batchResult.totalRawRows}`}
+            </p>
+          </div>
+
+          <div className="px-6 py-4 lg:px-8">
+            <p className="text-[11px] font-medium text-zinc-500">High-Priority Queue</p>
+            <div className="mt-1 flex items-baseline gap-2">
+              <p className="font-[var(--font-display)] text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums">
+                {kpis.highPriorityLeads.toLocaleString()}
               </p>
+              <span className="text-xs font-medium text-[var(--sem-high)] tabular-nums">
+                {(kpis.highPriorityShare * 100).toFixed(1)}%
+              </span>
             </div>
-            <div className="space-y-1.5">
-              <p className="text-xs font-semibold tracking-wider text-primary uppercase">Step 2 · Rank</p>
-              <h3 className="text-sm font-semibold text-foreground">Calibrated Tier Assignment</h3>
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                Every valid record is scored via isotonic calibration and assigned fixed validation cut-offs: High (&ge;
-                {(metadata.thresholds.high * 100).toFixed(1)}%), Medium (&ge;
-                {(metadata.thresholds.medium * 100).toFixed(1)}%), or Low.
+            <p className="mt-1 text-[11px] text-zinc-500 tabular-nums">
+              Threshold ≥ {(metadata.thresholds.high * 100).toFixed(1)}%
+            </p>
+          </div>
+
+          <div className="px-6 py-4 lg:px-8">
+            <p className="text-[11px] font-medium text-zinc-500">Mean Propensity</p>
+            <p className="mt-1 font-[var(--font-display)] text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums">
+              {(kpis.avgProbability * 100).toFixed(1)}%
+            </p>
+            <p className="mt-1 text-[11px] text-zinc-500 tabular-nums">
+              Top 10% avg: {(kpis.top10AvgProbability * 100).toFixed(1)}% · ~{kpis.expectedConversionsTotal.toFixed(1)} accepts
+            </p>
+          </div>
+
+          <div className="px-6 py-4 lg:px-8">
+            <p className="text-[11px] font-medium text-zinc-500">Expected Top-10% Lift</p>
+            <div className="mt-1 flex items-baseline gap-2">
+              <p className="font-[var(--font-display)] text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums">
+                {kpis.estimatedLift10.toFixed(2)}×
               </p>
+              <span
+                className={cn(
+                  "text-xs font-medium tabular-nums",
+                  kpis.estimatedLift10 >= 2.0 ? "text-[var(--sem-high)]" : "text-[var(--sem-medium)]",
+                )}
+              >
+                {(kpis.estimatedCapture10 * 100).toFixed(1)}% capture
+              </span>
             </div>
-            <div className="space-y-1.5">
-              <p className="text-xs font-semibold tracking-wider text-primary uppercase">Step 3 · Explain &amp; Export</p>
-              <h3 className="text-sm font-semibold text-foreground">Row-Level SHAP &amp; Dialer CSV</h3>
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                Click any lead in the ranked table to inspect individual SHAP drivers in a slide-over drawer, then
-                download the prioritized list for call-center dialing.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+            <p className="mt-1 text-[11px] text-zinc-500 tabular-nums">
+              Dialing top {kpis.top10Count} ranked leads
+            </p>
+          </div>
+        </section>
       )}
 
-      {/* Validation Banners */}
+      {/* Validation & Leakage Guard Notice Strip */}
       {batchResult && (
-        <div className="space-y-3">
+        <div className="space-y-3 px-6 pt-4 lg:px-8">
           {!batchResult.ok && (
-            <Alert variant="destructive" className="border-rose-200 bg-rose-50/80 text-rose-950">
+            <Alert variant="destructive" className="rounded-md border-rose-200 bg-rose-50/70 text-rose-950">
               <ShieldAlert className="size-4" />
               <AlertTitle className="text-xs font-semibold">Batch Validation Failed</AlertTitle>
-              <AlertDescription className="text-xs">
-                {batchResult.errors.join(" · ")}
-              </AlertDescription>
+              <AlertDescription className="text-xs">{batchResult.errors.join(" · ")}</AlertDescription>
             </Alert>
           )}
 
@@ -229,499 +315,425 @@ export function BatchPrioritizerView({
               (batchResult.rejectedRowsCount ?? 0) > 0 ||
               batchResult.warnings.length > 0 ||
               batchResult.truncatedNotice) && (
-              <Alert className="border-border bg-card">
-                <Info className="size-4 text-primary" />
-                <AlertTitle className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-foreground">
-                  <span>
-                    Validation Summary · {batchResult.filename} (delimiter:{" "}
-                    <code className="rounded bg-muted px-1 font-mono">{batchResult.separator}</code>)
-                  </span>
+              <div className="rounded-md border border-zinc-200 bg-zinc-50/70 px-4 py-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 font-medium text-zinc-900">
+                    <Info className="size-3.5 text-zinc-500" />
+                    <span>
+                      Validation audit · delimiter{" "}
+                      <code className="rounded bg-zinc-200/70 px-1 py-0.2 font-mono text-[11px]">
+                        {batchResult.separator}
+                      </code>
+                    </span>
+                  </div>
+
                   {(batchResult.rejectedRowsCount ?? 0) > 0 && (
                     <button
                       type="button"
                       onClick={() => setShowRejected((v) => !v)}
-                      className="text-xs font-medium text-primary underline-offset-2 hover:underline"
+                      className="text-xs font-medium text-zinc-900 underline underline-offset-2 hover:text-zinc-600"
                     >
-                      {showRejected ? "Hide" : "Inspect"} {batchResult.rejectedRowsCount} rejected row(s)
+                      {showRejected ? "Hide" : "View"} {batchResult.rejectedRowsCount} rejected row(s)
                     </button>
                   )}
-                </AlertTitle>
-                <AlertDescription className="mt-1.5 space-y-1 text-xs text-muted-foreground">
+                </div>
+
+                <div className="mt-1.5 space-y-1 text-zinc-600">
                   {batchResult.ignoredColumns && batchResult.ignoredColumns.length > 0 && (
-                    <p className="font-medium text-foreground">
-                      Leakage guard active: ignored column(s){" "}
+                    <p className="font-medium text-zinc-800">
+                      Leakage guard stripped column(s):{" "}
                       {batchResult.ignoredColumns.map((c) => (
-                        <code key={c} className="mx-0.5 rounded bg-muted px-1 py-0.5 font-mono text-[11px]">
+                        <code
+                          key={c}
+                          className="mx-0.5 rounded bg-zinc-200/70 px-1 py-0.2 font-mono text-[11px] text-zinc-900"
+                        >
                           {c}
                         </code>
                       ))}
-                      before scoring.
                     </p>
                   )}
                   {batchResult.warnings.map((w, idx) => (
                     <p key={idx} className="flex items-start gap-1.5">
-                      <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-[var(--tier-medium)]" />
+                      <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-[var(--sem-medium)]" />
                       <span>{w}</span>
                     </p>
                   ))}
                   {batchResult.truncatedNotice && <p>{batchResult.truncatedNotice}</p>}
-                </AlertDescription>
-              </Alert>
+                </div>
+              </div>
             )}
 
           {showRejected && batchResult.rejectedPreview && batchResult.rejectedPreview.length > 0 && (
-            <Card className="border-rose-200/80 bg-rose-50/35">
-              <CardHeader className="py-3">
-                <CardTitle className="text-xs font-semibold text-rose-950">
-                  Rejected Rows Preview (showing up to 50)
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="pt-0">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-24 text-xs">CSV Line</TableHead>
-                      <TableHead className="text-xs">Age / Job / Month</TableHead>
-                      <TableHead className="text-xs">Validation Reason</TableHead>
+            <div className="overflow-hidden rounded-md border border-rose-200 bg-rose-50/30">
+              <div className="border-b border-rose-200/70 px-4 py-2 text-xs font-semibold text-rose-950">
+                Rejected Rows (up to 50)
+              </div>
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="w-24 text-xs">CSV Line</TableHead>
+                    <TableHead className="text-xs">Age / Job / Month</TableHead>
+                    <TableHead className="text-xs">Validation Reason</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {batchResult.rejectedPreview.map((r) => (
+                    <TableRow key={r.rowNumber}>
+                      <TableCell className="text-xs font-medium tabular-nums">Line {r.rowNumber}</TableCell>
+                      <TableCell className="text-xs text-zinc-600">
+                        {r.age} · {r.job} · {r.month}
+                      </TableCell>
+                      <TableCell className="text-xs text-[var(--sem-neg)]">{r.problem}</TableCell>
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {batchResult.rejectedPreview.map((r) => (
-                      <TableRow key={r.rowNumber}>
-                        <TableCell className="text-xs font-medium tabular-nums">Line {r.rowNumber}</TableCell>
-                        <TableCell className="text-xs text-muted-foreground">
-                          {r.age} · {r.job} · {r.month}
-                        </TableCell>
-                        <TableCell className="text-xs text-rose-800">{r.problem}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           )}
         </div>
       )}
 
-      {/* KPI Bento Strip (4 Harmonized 21st.dev KpiCard Tiles) */}
+      {/* Filter Segmented Control + Search + Full-Width Hairline Data Table */}
       {batchResult?.ok && kpis && (
-        <section aria-label="Campaign KPIs" className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
-          <KpiCard
-            label="Total Valid Leads"
-            value={kpis.validLeads.toLocaleString()}
-            badgeText={
-              (batchResult.rejectedRowsCount ?? 0) === 0
-                ? "100% valid"
-                : `${batchResult.rejectedRowsCount} rejected`
-            }
-            tone={(batchResult.rejectedRowsCount ?? 0) === 0 ? "positive" : "warning"}
-            caption={`of ${(batchResult.totalRawRows ?? kpis.validLeads).toLocaleString()} uploaded`}
-            series={kpis.probHistogram}
-            icon={<Users className="size-3.5" />}
-          />
-
-          <KpiCard
-            label="High-Priority Leads"
-            value={kpis.highPriorityLeads.toLocaleString()}
-            badgeText={`${(kpis.highPriorityShare * 100).toFixed(1)}% of list`}
-            tone="positive"
-            caption={`≥ ${(metadata.thresholds.high * 100).toFixed(1)}% cutoff`}
-            series={kpis.probCurve}
-            icon={<Target className="size-3.5" />}
-          />
-
-          <KpiCard
-            label="Avg. Conversion Prob."
-            value={`${(kpis.avgProbability * 100).toFixed(1)}%`}
-            badgeText={`Top 10%: ${(kpis.top10AvgProbability * 100).toFixed(1)}%`}
-            tone="neutral"
-            caption={`~${kpis.expectedConversionsTotal.toFixed(1)} exp. accepts`}
-            series={kpis.probCurve}
-            icon={<Percent className="size-3.5" />}
-          />
-
-          <KpiCard
-            label="Expected Top-10% Lift"
-            value={`${kpis.estimatedLift10.toFixed(2)}×`}
-            badgeText={`${(kpis.estimatedCapture10 * 100).toFixed(1)}% capture`}
-            tone={kpis.estimatedLift10 >= 2.0 ? "positive" : "warning"}
-            caption={`calling top ${kpis.top10Count} leads`}
-            series={kpis.cumGainCurve}
-            icon={<TrendingUp className="size-3.5" />}
-          />
-        </section>
-      )}
-
-      {/* Ranked Contact List Table */}
-      {batchResult?.ok && kpis && (
-        <Card className="border-border bg-card shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-          <CardHeader className="border-b border-border/70 pb-4">
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-              <div>
-                <CardTitle className="text-base font-semibold">Ranked Contact List</CardTitle>
-                <CardDescription className="mt-0.5 text-xs">
-                  Sorted descending by calibrated acceptance probability. Click any row to inspect live SHAP drivers.
-                </CardDescription>
-              </div>
-
-              <Button
-                type="button"
-                size="sm"
-                onClick={handleDownloadCsv}
-                className="h-9 gap-1.5 self-start px-4 lg:self-auto"
-              >
-                <Download className="size-3.5" />
-                Download Prioritized CSV
-              </Button>
+        <div className="mt-4 flex flex-col">
+          <div className="flex flex-col gap-3 px-6 pb-3 sm:flex-row sm:items-center sm:justify-between lg:px-8">
+            <div
+              role="group"
+              aria-label="Filter by priority tier"
+              className="inline-flex w-fit items-center rounded-md border border-zinc-200 bg-zinc-50 p-0.5"
+            >
+              {(
+                [
+                  { key: "All", count: kpis.validLeads },
+                  { key: "High", count: kpis.highPriorityLeads },
+                  { key: "Medium", count: kpis.mediumPriorityLeads },
+                  { key: "Low", count: kpis.lowPriorityLeads },
+                ] as const
+              ).map((item) => {
+                const active = tierFilter === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setTierFilter(item.key)}
+                    className={cn(
+                      "inline-flex h-7 items-center gap-1.5 rounded-[5px] px-2.5 text-xs font-medium transition-colors tabular-nums",
+                      active
+                        ? "bg-zinc-900 text-white"
+                        : "text-zinc-600 hover:text-zinc-950",
+                    )}
+                  >
+                    <span>{item.key}</span>
+                    <span className={cn("text-[10px]", active ? "text-zinc-300" : "text-zinc-400")}>
+                      {item.count.toLocaleString()}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
 
-            {/* Filter Pills + Search */}
-            <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex flex-wrap items-center gap-1.5">
-                {(
-                  [
-                    { key: "All", count: kpis.validLeads },
-                    { key: "High", count: kpis.highPriorityLeads },
-                    { key: "Medium", count: kpis.mediumPriorityLeads },
-                    { key: "Low", count: kpis.lowPriorityLeads },
-                  ] as const
-                ).map((item) => {
-                  const active = tierFilter === item.key;
-                  return (
+            <div className="relative w-full sm:w-64">
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-zinc-400" />
+              <Input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search job, month, outcome..."
+                className="h-8 rounded-md border-zinc-200 pl-8 text-xs"
+                aria-label="Search ranked leads"
+              />
+            </div>
+          </div>
+
+          <div className="overflow-x-auto border-y border-zinc-200">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-zinc-50/70 hover:bg-zinc-50/70">
+                  <TableHead className="w-20 pl-6 lg:pl-8">
                     <button
-                      key={item.key}
                       type="button"
-                      onClick={() => setTierFilter(item.key)}
-                      className={cn(
-                        "inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors tabular-nums",
-                        active
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border bg-card text-muted-foreground hover:border-slate-300 hover:text-foreground",
-                      )}
+                      onClick={() => handleSort("rank")}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase hover:text-zinc-900"
                     >
-                      <span>{item.key}</span>
-                      <span
+                      Rank
+                      <ArrowUpDown className="size-3" />
+                    </button>
+                  </TableHead>
+                  <TableHead>
+                    <button
+                      type="button"
+                      onClick={() => handleSort("age")}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase hover:text-zinc-900"
+                    >
+                      Customer Profile
+                      <ArrowUpDown className="size-3" />
+                    </button>
+                  </TableHead>
+                  <TableHead className="text-right">
+                    <button
+                      type="button"
+                      onClick={() => handleSort("balance")}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase hover:text-zinc-900"
+                    >
+                      Balance
+                      <ArrowUpDown className="size-3" />
+                    </button>
+                  </TableHead>
+                  <TableHead className="text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
+                    Campaign Context
+                  </TableHead>
+                  <TableHead className="w-44">
+                    <button
+                      type="button"
+                      onClick={() => handleSort("probability")}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase hover:text-zinc-900"
+                    >
+                      Propensity
+                      <ArrowUpDown className="size-3" />
+                    </button>
+                  </TableHead>
+                  <TableHead className="text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
+                    Priority
+                  </TableHead>
+                  <TableHead className="w-24 pr-6 text-right text-[11px] font-semibold tracking-wider text-zinc-500 uppercase lg:pr-8">
+                    SHAP
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+
+              <TableBody>
+                {pagedRows.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={7} className="py-10 text-center text-xs text-zinc-500">
+                      No leads match the current filter and search query.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  pagedRows.map((row) => {
+                    const pct = row.probability * 100;
+                    const isSelected = selectedRow?.rowIdx === row.rowIdx && sheetOpen;
+                    const barFill =
+                      row.tier === "High"
+                        ? "bg-[var(--sem-high)]"
+                        : row.tier === "Medium"
+                          ? "bg-[var(--sem-medium)]"
+                          : "bg-zinc-400";
+
+                    return (
+                      <TableRow
+                        key={row.rowIdx}
+                        onClick={() => handleRowClick(row)}
                         className={cn(
-                          "rounded-full px-1.5 py-0.2 text-[10px]",
-                          active ? "bg-white/20 text-white" : "bg-muted text-muted-foreground",
+                          "cursor-pointer border-zinc-100 transition-colors",
+                          isSelected ? "bg-zinc-100/80" : "hover:bg-zinc-50/90",
                         )}
                       >
-                        {item.count.toLocaleString()}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+                        <TableCell className="pl-6 font-mono text-xs font-medium text-zinc-900 tabular-nums lg:pl-8">
+                          #{row.rank}
+                        </TableCell>
 
-              <div className="relative w-full sm:w-64">
-                <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search job, month, outcome..."
-                  className="h-8 pl-8 text-xs"
-                  aria-label="Search ranked leads"
-                />
-              </div>
-            </div>
-          </CardHeader>
+                        <TableCell>
+                          <div className="space-y-0.5">
+                            <p className="text-xs font-medium text-zinc-900 capitalize">
+                              {row.job === "admin." ? "Admin" : row.job} · {row.age} yrs
+                            </p>
+                            <p className="text-[11px] text-zinc-500 capitalize">
+                              {row.marital} · {row.education}
+                              {row.housing === "yes" ? " · Mortgage" : ""}
+                              {row.loan === "yes" ? " · Loan" : ""}
+                            </p>
+                          </div>
+                        </TableCell>
 
-          <CardContent className="p-0">
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-muted/40 hover:bg-muted/40">
-                    <TableHead className="w-20 pl-4">
-                      <button
-                        type="button"
-                        onClick={() => handleSort("rank")}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground"
-                      >
-                        Rank
-                        <ArrowUpDown className="size-3" />
-                      </button>
-                    </TableHead>
-                    <TableHead>
-                      <button
-                        type="button"
-                        onClick={() => handleSort("age")}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground"
-                      >
-                        Customer Profile
-                        <ArrowUpDown className="size-3" />
-                      </button>
-                    </TableHead>
-                    <TableHead className="text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleSort("balance")}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground"
-                      >
-                        Balance
-                        <ArrowUpDown className="size-3" />
-                      </button>
-                    </TableHead>
-                    <TableHead className="text-xs font-semibold text-muted-foreground">
-                      Campaign Context
-                    </TableHead>
-                    <TableHead className="w-44">
-                      <button
-                        type="button"
-                        onClick={() => handleSort("probability")}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground"
-                      >
-                        Calibrated Prob.
-                        <ArrowUpDown className="size-3" />
-                      </button>
-                    </TableHead>
-                    <TableHead className="text-xs font-semibold text-muted-foreground">Priority</TableHead>
-                    <TableHead className="w-24 pr-4 text-right text-xs font-semibold text-muted-foreground">
-                      SHAP
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-
-                <TableBody>
-                  {pagedRows.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={7} className="py-10 text-center text-sm text-muted-foreground">
-                        No leads match the current filter and search query.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    pagedRows.map((row) => {
-                      const pct = row.probability * 100;
-                      const isSelected = selectedRow?.rowIdx === row.rowIdx && sheetOpen;
-                      return (
-                        <TableRow
-                          key={row.rowIdx}
-                          onClick={() => handleRowClick(row)}
+                        <TableCell
                           className={cn(
-                            "cursor-pointer transition-colors",
-                            isSelected ? "bg-accent/55" : "hover:bg-muted/35",
+                            "text-right font-mono text-xs font-medium tabular-nums",
+                            row.balance < 0 ? "text-[var(--sem-neg)]" : "text-zinc-900",
                           )}
                         >
-                          <TableCell className="pl-4 text-xs font-semibold text-foreground tabular-nums">
-                            #{row.rank}
-                          </TableCell>
+                          {row.balance < 0 ? "-" : ""}€{Math.abs(row.balance).toLocaleString()}
+                        </TableCell>
 
-                          <TableCell>
-                            <div className="space-y-0.5">
-                              <p className="text-xs font-medium text-foreground capitalize">
-                                {row.job === "admin." ? "Admin" : row.job} · {row.age} yrs
-                              </p>
-                              <p className="text-[11px] text-muted-foreground capitalize">
-                                {row.marital} · {row.education}
-                                {row.housing === "yes" ? " · Mortgage" : ""}
-                                {row.loan === "yes" ? " · Loan" : ""}
-                              </p>
+                        <TableCell>
+                          <div className="space-y-0.5 text-[11px] text-zinc-500">
+                            <p className="font-medium text-zinc-800 capitalize">
+                              {row.month} {row.day} · {row.contact}
+                            </p>
+                            <p className="tabular-nums">
+                              Call #{row.campaign} ·{" "}
+                              {row.pdays === -1
+                                ? "New prospect"
+                                : `Prior: ${row.poutcome} (${row.pdays}d)`}
+                            </p>
+                          </div>
+                        </TableCell>
+
+                        <TableCell>
+                          <div className="space-y-1.5">
+                            <div className="flex items-baseline justify-between text-xs tabular-nums">
+                              <span className="font-semibold text-zinc-950">{pct.toFixed(1)}%</span>
+                              <span className="text-[10px] text-zinc-400">
+                                raw {(row.rawScore * 100).toFixed(0)}%
+                              </span>
                             </div>
-                          </TableCell>
-
-                          <TableCell
-                            className={cn(
-                              "text-right text-xs font-medium tabular-nums",
-                              row.balance < 0 ? "text-rose-700" : "text-foreground",
-                            )}
-                          >
-                            {row.balance < 0 ? "-" : ""}€{Math.abs(row.balance).toLocaleString()}
-                          </TableCell>
-
-                          <TableCell>
-                            <div className="space-y-0.5 text-[11px] text-muted-foreground">
-                              <p className="font-medium text-foreground capitalize">
-                                {row.month} {row.day} · {row.contact}
-                              </p>
-                              <p className="tabular-nums">
-                                Call #{row.campaign} ·{" "}
-                                {row.pdays === -1
-                                  ? "New prospect"
-                                  : `Prior: ${row.poutcome} (${row.pdays}d)`}
-                              </p>
-                            </div>
-                          </TableCell>
-
-                          <TableCell>
-                            <div className="space-y-1">
-                              <div className="flex items-center justify-between text-xs tabular-nums">
-                                <span className="font-semibold text-foreground">{pct.toFixed(1)}%</span>
-                                <span className="text-[10px] text-muted-foreground">
-                                  raw {(row.rawScore * 100).toFixed(0)}%
-                                </span>
-                              </div>
-                              <Progress
-                                value={pct}
-                                className="h-1.5 bg-muted"
+                            <div className="h-1 w-full overflow-hidden rounded-full bg-zinc-100">
+                              <div
+                                className={cn("h-full rounded-full", barFill)}
+                                style={{ width: `${Math.max(pct, 2)}%` }}
                               />
                             </div>
-                          </TableCell>
+                          </div>
+                        </TableCell>
 
-                          <TableCell>
-                            <PriorityBadge tier={row.tier} size="sm" />
-                          </TableCell>
+                        <TableCell>
+                          <PriorityBadge tier={row.tier} size="sm" />
+                        </TableCell>
 
-                          <TableCell className="pr-4 text-right">
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleRowClick(row);
-                              }}
-                              className="h-7 gap-1 px-2.5 text-xs text-primary hover:bg-primary/10 hover:text-primary"
-                            >
-                              <Eye className="size-3.5" />
-                              Inspect
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })
-                  )}
-                </TableBody>
-              </Table>
-            </div>
+                        <TableCell className="pr-6 text-right lg:pr-8">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleRowClick(row);
+                            }}
+                            className="inline-flex h-7 items-center rounded-md px-2 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-200/70 hover:text-zinc-950"
+                          >
+                            Inspect
+                          </button>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </div>
 
-            {/* Pagination Footer */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 px-4 py-3 text-xs text-muted-foreground">
-              <span className="tabular-nums">
-                Showing{" "}
-                <strong className="font-medium text-foreground">
-                  {filteredRows.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1}–
-                  {Math.min(safePage * PAGE_SIZE, filteredRows.length)}
-                </strong>{" "}
-                of <strong className="font-medium text-foreground">{filteredRows.length.toLocaleString()}</strong>{" "}
-                leads
+          {/* Flat Pagination Footer */}
+          <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 text-xs text-zinc-500 lg:px-8">
+            <span className="tabular-nums">
+              Showing{" "}
+              <strong className="font-medium text-zinc-900">
+                {filteredRows.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1}–
+                {Math.min(safePage * PAGE_SIZE, filteredRows.length)}
+              </strong>{" "}
+              of <strong className="font-medium text-zinc-900">{filteredRows.length.toLocaleString()}</strong> leads
+            </span>
+
+            <div className="flex items-center gap-1.5">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={safePage <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="h-7 gap-1 border-zinc-200 bg-white px-2.5 text-xs text-zinc-700 hover:bg-zinc-50"
+              >
+                <ChevronLeft className="size-3.5" />
+                Prev
+              </Button>
+              <span className="px-2 text-xs tabular-nums">
+                {safePage} / {totalPages}
               </span>
-
-              <div className="flex items-center gap-1.5">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={safePage <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="h-7 gap-1 px-2.5 text-xs"
-                >
-                  <ChevronLeft className="size-3.5" />
-                  Prev
-                </Button>
-                <span className="px-2 text-xs tabular-nums">
-                  Page {safePage} / {totalPages}
-                </span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={safePage >= totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="h-7 gap-1 px-2.5 text-xs"
-                >
-                  Next
-                  <ChevronRight className="size-3.5" />
-                </Button>
-              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={safePage >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                className="h-7 gap-1 border-zinc-200 bg-white px-2.5 text-xs text-zinc-700 hover:bg-zinc-50"
+              >
+                Next
+                <ChevronRight className="size-3.5" />
+              </Button>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       )}
 
-      {/* Slide-Over Sheet: Lead Profile & Live On-Demand SHAP Explanation */}
+      {/* Slide-Over Sheet: Customer Snapshot + Live On-Demand SHAP Drivers */}
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         <SheetContent
           side="right"
-          className="inset-y-auto top-4 right-4 max-h-[860px] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl border border-border bg-background p-0 shadow-2xl sm:max-w-xl"
+          className="inset-y-auto top-4 right-4 max-h-[820px] w-[calc(100%-2rem)] overflow-y-auto rounded-lg border border-zinc-200 bg-white p-0 shadow-xl sm:max-w-xl"
         >
           {selectedRow && (
             <div ref={sheetHeaderRef} className="flex flex-col">
-              <SheetHeader className="sticky top-0 z-10 border-b border-border bg-card/95 px-6 py-5 backdrop-blur-xs">
-                <div className="flex items-center justify-between gap-3 pr-10">
-                  <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="font-mono text-xs tabular-nums">
-                      Rank #{selectedRow.rank}
-                    </Badge>
-                    <PriorityBadge tier={selectedRow.tier} size="sm" />
-                  </div>
-                  <span className="font-[var(--font-display)] text-2xl font-semibold text-foreground tabular-nums">
-                    {(selectedRow.probability * 100).toFixed(1)}%
+              <SheetHeader className="sticky top-0 z-10 border-b border-zinc-200 bg-white/95 px-6 py-4 backdrop-blur-xs">
+                <div className="flex items-center gap-2 pr-10">
+                  <span className="font-mono text-xs font-medium text-zinc-500 tabular-nums">
+                    RANK #{selectedRow.rank}
+                  </span>
+                  <span className="text-zinc-300">/</span>
+                  <span className="text-xs text-zinc-500 tabular-nums">
+                    Source row #{selectedRow.sourceRow}
                   </span>
                 </div>
-                <SheetTitle className="mt-2 text-base font-semibold capitalize">
+                <SheetTitle className="mt-1 text-base font-semibold text-zinc-950 capitalize">
                   {selectedRow.job === "admin." ? "Admin" : selectedRow.job} · Age {selectedRow.age}
                 </SheetTitle>
-                <SheetDescription className="text-xs">
-                  Source row #{selectedRow.sourceRow} · Calibrated conversion score &amp; live SHAP attribution
+                <SheetDescription className="sr-only">
+                  Calibrated conversion propensity and live SHAP attribution for ranked lead #{selectedRow.rank}
                 </SheetDescription>
               </SheetHeader>
 
-              <div className="space-y-5 p-6">
-                {/* Action Guidance */}
-                {activeExplanationMatches && rowExplanation?.guidance && (
-                  <div
-                    className={cn(
-                      "rounded-xl border p-3.5",
-                      selectedRow.tier === "High"
-                        ? "border-[var(--tier-high-border)] bg-[var(--tier-high-bg)]/65"
-                        : selectedRow.tier === "Medium"
-                          ? "border-[var(--tier-medium-border)] bg-[var(--tier-medium-bg)]/65"
-                          : "border-border bg-card",
-                    )}
-                  >
-                    <p className="text-xs font-semibold text-foreground">{rowExplanation.guidance.headline}</p>
-                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                      {rowExplanation.guidance.detail}
-                    </p>
-                  </div>
-                )}
+              <div className="space-y-6 p-6">
+                <ScoreHeader
+                  probability={selectedRow.probability}
+                  rawScore={selectedRow.rawScore}
+                  tier={selectedRow.tier}
+                  highThreshold={metadata.thresholds.high}
+                  mediumThreshold={metadata.thresholds.medium}
+                  f1Threshold={metadata.thresholds.f1_optimal}
+                  guidance={activeExplanationMatches ? rowExplanation?.guidance : undefined}
+                  compact
+                />
 
-                {/* Customer Profile Snapshot */}
-                <div>
-                  <h4 className="mb-2.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                    Customer Snapshot (15 Pre-Call Inputs)
+                {/* Flat Hairline Customer Attributes Grid */}
+                <section className="space-y-2.5 border-t border-zinc-200 pt-5">
+                  <h4 className="text-[11px] font-semibold tracking-[0.07em] text-zinc-500 uppercase">
+                    Pre-Call Profile
                   </h4>
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs sm:grid-cols-3">
                     {[
                       ["Balance", `${selectedRow.balance < 0 ? "-" : ""}€${Math.abs(selectedRow.balance).toLocaleString()}`],
                       ["Marital", selectedRow.marital],
                       ["Education", selectedRow.education],
                       ["Housing Loan", selectedRow.housing],
                       ["Personal Loan", selectedRow.loan],
-                      ["Default", selectedRow.default],
-                      ["Contact", selectedRow.contact],
+                      ["Credit Default", selectedRow.default],
+                      ["Channel", selectedRow.contact],
                       ["Scheduled", `${selectedRow.month.toUpperCase()} ${selectedRow.day}`],
                       ["Campaign Calls", `#${selectedRow.campaign}`],
                       ["Prior Outcome", selectedRow.poutcome],
                       ["Days Since Prior", selectedRow.pdays === -1 ? "Never (-1)" : `${selectedRow.pdays}d`],
                       ["Prior Touches", String(selectedRow.previous)],
                     ].map(([k, v]) => (
-                      <div key={k} className="rounded-lg border border-border bg-card px-3 py-2">
-                        <p className="text-[10px] font-medium text-muted-foreground uppercase">{k}</p>
-                        <p className="mt-0.5 truncate text-xs font-semibold text-foreground capitalize tabular-nums">
+                      <div key={k} className="border-b border-zinc-100 pb-1.5">
+                        <dt className="text-[10px] font-medium text-zinc-400 uppercase">{k}</dt>
+                        <dd className="mt-0.5 truncate font-medium text-zinc-900 capitalize tabular-nums">
                           {v}
-                        </p>
+                        </dd>
                       </div>
                     ))}
-                  </div>
-                </div>
-
-                <Separator />
+                  </dl>
+                </section>
 
                 {/* Live SHAP Drivers */}
-                <div>
-                  <div className="mb-3 flex items-center justify-between">
-                    <h4 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                <section className="space-y-3 border-t border-zinc-200 pt-5">
+                  <div className="flex items-baseline justify-between">
+                    <h4 className="text-[11px] font-semibold tracking-[0.07em] text-zinc-500 uppercase">
                       Live SHAP Score Drivers
                     </h4>
-                    <span className="text-[11px] text-muted-foreground">
-                      via <code className="font-mono">mcp_utils.shap_contributions</code>
+                    <span className="font-mono text-[10px] text-zinc-400">
+                      mcp_utils.shap_contributions
                     </span>
                   </div>
 
                   {isRowLoading || !activeExplanationMatches ? (
-                    <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-border bg-card py-10 text-xs text-muted-foreground">
-                      <Loader2 className="size-5 animate-spin text-primary" />
-                      <span>Computing exact SHAP attributions for lead #{selectedRow.rank}...</span>
+                    <div className="flex flex-col items-center justify-center gap-2 py-10 text-xs text-zinc-500">
+                      <Loader2 className="size-4 animate-spin text-zinc-900" />
+                      <span>Computing exact SHAP attributions for rank #{selectedRow.rank}...</span>
                     </div>
                   ) : (
                     <ShapDriversChart
@@ -731,7 +743,7 @@ export function BatchPrioritizerView({
                       compact
                     />
                   )}
-                </div>
+                </section>
               </div>
             </div>
           )}

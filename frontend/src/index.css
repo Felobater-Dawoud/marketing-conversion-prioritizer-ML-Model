@@ -4,39 +4,41 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: #faf9f7;
-  --foreground: #0f172a;
+  --background: #ffffff;
+  --sidebar: #f8f9fa;
+  --foreground: #09090b;
   --card: #ffffff;
-  --card-foreground: #0f172a;
+  --card-foreground: #09090b;
   --popover: #ffffff;
-  --popover-foreground: #0f172a;
-  --primary: #0f766e;
+  --popover-foreground: #09090b;
+  --primary: #18181b;
   --primary-foreground: #ffffff;
-  --secondary: #f3f4f2;
-  --secondary-foreground: #0f172a;
-  --muted: #f4f3ef;
-  --muted-foreground: #5b677a;
-  --accent: #f0fdfa;
-  --accent-foreground: #115e59;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #09090b;
+  --muted: #f4f4f5;
+  --muted-foreground: #71717a;
+  --accent: #f4f4f5;
+  --accent-foreground: #09090b;
   --destructive: #be123c;
   --destructive-foreground: #ffffff;
-  --border: #e2e8f0;
-  --input: #d5dde6;
-  --ring: #0f766e;
-  --radius: 0.625rem;
+  --border: #e4e4e7;
+  --input: #d4d4d8;
+  --ring: #18181b;
+  --radius: 0.5rem;
 
-  /* Semantic Banking & XAI Tokens */
-  --tier-high: #0f766e;
-  --tier-high-bg: #ecfdf5;
-  --tier-high-border: #a7f3d0;
-  --tier-medium: #b45309;
-  --tier-medium-bg: #fffbeb;
-  --tier-medium-border: #fde68a;
-  --tier-low: #475569;
-  --tier-low-bg: #f8fafc;
-  --tier-low-border: #cbd5e1;
-  --shap-positive: #0f766e;
-  --shap-negative: #be123c;
+  /* Strict data-only semantic accents */
+  --sem-high: #047857;
+  --sem-high-bg: #ecfdf5;
+  --sem-high-border: #a7f3d0;
+  --sem-medium: #b45309;
+  --sem-medium-bg: #fffbeb;
+  --sem-medium-border: #fde68a;
+  --sem-low: #52525b;
+  --sem-low-bg: #f4f4f5;
+  --sem-low-border: #e4e4e7;
+  --sem-neg: #be123c;
+  --sem-neg-bg: #fff1f2;
+  --sem-neg-border: #fecdd3;
 }
 
 @theme inline {
@@ -44,6 +46,7 @@
   --font-display: "Plus Jakarta Sans", "Inter", -apple-system, sans-serif;
 
   --color-background: var(--background);
+  --color-sidebar: var(--sidebar);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
@@ -66,13 +69,13 @@
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-xl: calc(var(--radius) + 2px);
+  --radius-2xl: calc(var(--radius) + 4px);
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/40;
+    @apply border-border outline-ring/30;
   }
   html,
   body {

@@ -1,51 +1,29 @@
 import * as React from "react";
 import { Streamlit, type RenderData } from "streamlit-component-lib";
-import { FileBarChart2, Layers, Loader2, ShieldCheck, Sliders } from "lucide-react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ListOrdered, Loader2, ShieldCheck, Sliders } from "lucide-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SingleScorerView } from "@/components/SingleScorerView";
 import { BatchPrioritizerView } from "@/components/BatchPrioritizerView";
 import { ModelCardView } from "@/components/ModelCardView";
+import { cn } from "@/lib/utils";
 import type { HostPayload, RawLead } from "@/types";
 
-type ActiveTab = "single" | "batch" | "governance";
+type ActiveView = "single" | "batch" | "governance";
 
 interface PendingAction {
   requestId: string;
   kind: "single" | "batch" | "row";
 }
 
-function BrandMark() {
-  return (
-    <svg
-      width="28"
-      height="28"
-      viewBox="0 0 28 28"
-      fill="none"
-      aria-hidden="true"
-      className="shrink-0"
-    >
-      <rect width="28" height="28" rx="8" fill="#0F766E" />
-      <path
-        d="M7.5 18.5V12.5M14 18.5V8.5M20.5 18.5V14.5"
-        stroke="#FFFFFF"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-      <circle cx="14" cy="8.5" r="1.5" fill="#A7F3D0" />
-    </svg>
-  );
-}
-
 export default function App() {
   const [payload, setPayload] = React.useState<HostPayload | null>(null);
-  const [activeTab, setActiveTab] = React.useState<ActiveTab>("single");
+  const [activeView, setActiveView] = React.useState<ActiveView>("single");
   const [pending, setPending] = React.useState<PendingAction | null>(null);
   const rootRef = React.useRef<HTMLDivElement>(null);
   const lastSentHeightRef = React.useRef<number>(0);
   const reqSeqRef = React.useRef(0);
 
-  // Connect bidirectionally to Streamlit host
+  // Bidirectional Streamlit host handshake
   React.useEffect(() => {
     const onRender = (event: Event) => {
       const renderEvent = event as CustomEvent<RenderData>;
@@ -60,15 +38,14 @@ export default function App() {
 
     Streamlit.events.addEventListener(Streamlit.RENDER_EVENT, onRender);
     Streamlit.setComponentReady();
-    Streamlit.setFrameHeight();
+    Streamlit.setFrameHeight(860);
 
     return () => {
       Streamlit.events.removeEventListener(Streamlit.RENDER_EVENT, onRender);
     };
   }, []);
 
-  // Smooth iframe height synchronization via ResizeObserver.
-  // IMPORTANT: rootRef must NOT use `min-h-screen` (100vh), which would create a feedback loop inside an iframe.
+  // Deterministic ResizeObserver height sync (never uses 100vh on observed node; prevents top/bottom clipping)
   React.useEffect(() => {
     const el = rootRef.current;
     if (!el) return;
@@ -78,7 +55,7 @@ export default function App() {
       if (rafId) window.cancelAnimationFrame(rafId);
       rafId = window.requestAnimationFrame(() => {
         const measured = Math.ceil(el.getBoundingClientRect().height);
-        const nextHeight = Math.max(760, measured);
+        const nextHeight = Math.max(820, measured + 8);
         if (Math.abs(nextHeight - lastSentHeightRef.current) > 2) {
           lastSentHeightRef.current = nextHeight;
           Streamlit.setFrameHeight(nextHeight);
@@ -96,7 +73,7 @@ export default function App() {
       observer.disconnect();
       window.removeEventListener("resize", syncHeight);
     };
-  }, [activeTab, payload]);
+  }, [activeView, payload]);
 
   const dispatch = React.useCallback(
     (kind: PendingAction["kind"], action: Record<string, unknown>) => {
@@ -124,11 +101,6 @@ export default function App() {
     [dispatch],
   );
 
-  const handleClearBatch = React.useCallback(
-    () => dispatch("batch", { type: "clear_batch" }),
-    [dispatch],
-  );
-
   const handleInspectRow = React.useCallback(
     (rowIdx: number) => dispatch("row", { type: "explain_batch_row", rowIdx }),
     [dispatch],
@@ -138,154 +110,184 @@ export default function App() {
     return (
       <div
         ref={rootRef}
-        className="flex min-h-[760px] flex-col items-center justify-center gap-3 bg-background text-muted-foreground"
+        className="flex min-h-[820px] flex-col items-center justify-center gap-2.5 bg-white text-zinc-500"
       >
-        <Loader2 className="size-6 animate-spin text-primary" />
-        <p className="text-sm font-medium text-foreground">
-          Initializing Marketing Conversion Prioritizer...
-        </p>
-        <p className="text-xs">Loading calibrated pipeline and SHAP explainer</p>
+        <Loader2 className="size-5 animate-spin text-zinc-900" />
+        <p className="text-xs font-medium text-zinc-900">Loading Conversion Prioritizer...</p>
       </div>
     );
   }
 
   const { metadata, personas, singleLead, singleResult, batchResult, rowExplanation } = payload;
+  const queueCount = batchResult?.ok && batchResult.kpis ? batchResult.kpis.validLeads : null;
+
+  const navItems: Array<{
+    id: ActiveView;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    badge?: string | null;
+  }> = [
+    { id: "single", label: "Lead Scorer", icon: Sliders },
+    {
+      id: "batch",
+      label: "Campaign Queue",
+      icon: ListOrdered,
+      badge: queueCount !== null ? queueCount.toLocaleString() : null,
+    },
+    { id: "governance", label: "Model & Governance", icon: ShieldCheck },
+  ];
 
   return (
     <TooltipProvider delayDuration={180}>
-      <div ref={rootRef} className="w-full bg-background pb-4 text-foreground">
-        {/* Executive Institutional Header */}
-        <header className="border-b border-border bg-card">
-          <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 pt-5 pb-0 sm:px-6 lg:px-8">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-3">
-                <BrandMark />
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h1 className="text-lg font-semibold tracking-tight text-foreground sm:text-xl">
-                      Marketing Conversion Prioritizer
-                    </h1>
-                    <span className="inline-flex items-center gap-1 rounded-full border border-[var(--tier-high-border)] bg-[var(--tier-high-bg)] px-2 py-0.5 text-[10px] font-semibold tracking-wide text-[var(--tier-high)] uppercase">
-                      <span className="size-1.5 rounded-full bg-[var(--tier-high)]" />
-                      Live Calibrated Model
-                    </span>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Pre-call propensity scoring, ranked outbound campaign prioritization, and SHAP explainability
-                  </p>
-                </div>
-              </div>
-
-              {/* Compact Executive Model Readout */}
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <div className="flex items-center gap-3 rounded-lg border border-border bg-muted/45 px-3 py-1.5 tabular-nums">
-                  <div>
-                    <span className="text-[10px] text-muted-foreground uppercase">Test AUC</span>
-                    <p className="font-semibold text-foreground">
-                      {metadata.metrics.test.roc_auc.toFixed(3)}
-                    </p>
-                  </div>
-                  <div className="h-6 w-px bg-border" />
-                  <div>
-                    <span className="text-[10px] text-muted-foreground uppercase">High Cutoff</span>
-                    <p className="font-semibold text-[var(--tier-high)]">
-                      ≥{(metadata.thresholds.high * 100).toFixed(1)}%
-                    </p>
-                  </div>
-                  <div className="h-6 w-px bg-border" />
-                  <div>
-                    <span className="text-[10px] text-muted-foreground uppercase">Pipeline</span>
-                    <p className="font-semibold text-foreground">LogReg · Isotonic</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Clean Top Navigation Tabs */}
-            <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as ActiveTab)}>
-              <TabsList className="h-auto w-full justify-start gap-1 rounded-none bg-transparent p-0">
-                <TabsTrigger
-                  value="single"
-                  className="relative h-10 gap-2 rounded-none border-b-2 border-transparent bg-transparent px-3.5 text-xs font-medium text-muted-foreground shadow-none transition-colors hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none"
-                >
-                  <Sliders className="size-3.5" />
-                  <span>Single Customer Scorer</span>
-                </TabsTrigger>
-
-                <TabsTrigger
-                  value="batch"
-                  className="relative h-10 gap-2 rounded-none border-b-2 border-transparent bg-transparent px-3.5 text-xs font-medium text-muted-foreground shadow-none transition-colors hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none"
-                >
-                  <Layers className="size-3.5" />
-                  <span>Batch Campaign Prioritizer</span>
-                  {batchResult?.ok && batchResult.kpis && (
-                    <span className="ml-0.5 rounded-full bg-primary/10 px-1.5 py-0.2 text-[10px] font-semibold text-primary tabular-nums">
-                      {batchResult.kpis.validLeads.toLocaleString()}
-                    </span>
-                  )}
-                </TabsTrigger>
-
-                <TabsTrigger
-                  value="governance"
-                  className="relative h-10 gap-2 rounded-none border-b-2 border-transparent bg-transparent px-3.5 text-xs font-medium text-muted-foreground shadow-none transition-colors hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none"
-                >
-                  <ShieldCheck className="size-3.5" />
-                  <span>Model Card &amp; Governance</span>
-                </TabsTrigger>
-              </TabsList>
-            </Tabs>
+      <div
+        ref={rootRef}
+        className="flex w-full flex-col bg-white text-zinc-950 lg:min-h-[820px] lg:flex-row"
+      >
+        {/* Mobile / Tablet Compact Top Bar (< lg) */}
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 bg-[#f8f9fa] px-4 py-3 lg:hidden">
+          <div>
+            <span className="font-mono text-[10px] tracking-[0.08em] text-zinc-400 uppercase">
+              Propensity / v1
+            </span>
+            <p className="text-sm font-semibold tracking-tight text-zinc-950">
+              Conversion Prioritizer
+            </p>
           </div>
+          <nav aria-label="Primary navigation" className="flex items-center gap-1">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = activeView === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveView(item.id)}
+                  className={cn(
+                    "inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors",
+                    active
+                      ? "bg-zinc-900 text-white"
+                      : "text-zinc-600 hover:bg-zinc-200/70 hover:text-zinc-950",
+                  )}
+                >
+                  <Icon className="size-3.5" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
         </header>
 
-        {/* Active View Surface */}
-        <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-          <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as ActiveTab)}>
-            <TabsContent value="single" className="mt-0 focus-visible:outline-none">
-              <SingleScorerView
-                lead={singleLead}
-                result={singleResult}
-                personas={personas}
-                metadata={metadata}
-                isScoring={pending?.kind === "single"}
-                onScoreLead={handleScoreLead}
-              />
-            </TabsContent>
-
-            <TabsContent value="batch" className="mt-0 focus-visible:outline-none">
-              <BatchPrioritizerView
-                batchResult={batchResult}
-                rowExplanation={rowExplanation}
-                metadata={metadata}
-                isBatchLoading={pending?.kind === "batch"}
-                isRowLoading={pending?.kind === "row"}
-                onUploadCsv={handleUploadCsv}
-                onLoadDemo={handleLoadDemo}
-                onClearBatch={handleClearBatch}
-                onInspectRow={handleInspectRow}
-              />
-            </TabsContent>
-
-            <TabsContent value="governance" className="mt-0 focus-visible:outline-none">
-              <ModelCardView metadata={metadata} />
-            </TabsContent>
-          </Tabs>
-        </main>
-
-        {/* Quiet Institutional Footer */}
-        <footer className="mt-4 border-t border-border/80 bg-card/60">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3.5 text-[11px] text-muted-foreground sm:px-6 lg:px-8">
-            <div className="flex items-center gap-2">
-              <FileBarChart2 className="size-3.5 text-primary" />
-              <span>
-                Marketing Conversion Prioritizer · UCI Bank Marketing ({metadata.dataset.total_rows.toLocaleString()} records) ·{" "}
-                <code className="font-mono">mcp_utils.py</code> verified pipeline
-              </span>
+        {/* Desktop Fixed Slim Sidebar Rail (232px) */}
+        <aside className="hidden w-[232px] shrink-0 flex-col justify-between border-r border-zinc-200 bg-[#f8f9fa] lg:flex">
+          <div className="flex flex-col">
+            {/* Minimalist Typographic Wordmark (Zero icon box, zero pulsing pill) */}
+            <div className="border-b border-zinc-200 px-5 py-5">
+              <p className="font-mono text-[10px] font-medium tracking-[0.1em] text-zinc-400 uppercase">
+                Propensity / v1
+              </p>
+              <p className="mt-1 font-[var(--font-display)] text-[15px] font-semibold tracking-tight text-zinc-950">
+                Conversion Prioritizer
+              </p>
             </div>
-            <span className="tabular-nums">
-              SEED={metadata.seed} · Zero post-call leakage (<code className="font-mono">duration</code> excluded)
-            </span>
+
+            {/* Primary Navigation */}
+            <nav aria-label="Workspace navigation" className="space-y-0.5 px-3 py-4">
+              <p className="px-2.5 pb-2 text-[10px] font-semibold tracking-[0.08em] text-zinc-400 uppercase">
+                Workspace
+              </p>
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const active = activeView === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => setActiveView(item.id)}
+                    className={cn(
+                      "flex w-full items-center justify-between rounded-md px-2.5 py-2 text-[13px] transition-colors",
+                      active
+                        ? "bg-white font-medium text-zinc-950 ring-1 ring-zinc-200/90"
+                        : "font-normal text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-950",
+                    )}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Icon
+                        className={cn(
+                          "size-4",
+                          active ? "text-zinc-950" : "text-zinc-400",
+                        )}
+                      />
+                      <span>{item.label}</span>
+                    </span>
+                    {item.badge && (
+                      <span className="font-mono text-[11px] text-zinc-500 tabular-nums">
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
           </div>
-        </footer>
+
+          {/* Quiet Bottom Metadata Block */}
+          <div className="border-t border-zinc-200 px-5 py-4 text-[11px] text-zinc-500">
+            <p className="font-mono text-[10px] font-semibold tracking-[0.06em] text-zinc-400 uppercase">
+              Active Pipeline
+            </p>
+            <p className="mt-1.5 font-medium text-zinc-900">
+              LogReg · Isotonic · AUC {metadata.metrics.test.roc_auc.toFixed(3)}
+            </p>
+            <div className="mt-2 space-y-1 text-[11px] text-zinc-500 tabular-nums">
+              <div className="flex justify-between">
+                <span>High tier</span>
+                <span className="font-mono text-zinc-700">
+                  ≥ {(metadata.thresholds.high * 100).toFixed(1)}%
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span>Medium tier</span>
+                <span className="font-mono text-zinc-700">
+                  ≥ {(metadata.thresholds.medium * 100).toFixed(1)}%
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span>Leakage guard</span>
+                <span className="font-mono text-zinc-700">Pre-call only</span>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        {/* Main Workspace Canvas */}
+        <main className="min-w-0 flex-1 bg-white pb-6">
+          {activeView === "single" && (
+            <SingleScorerView
+              lead={singleLead}
+              result={singleResult}
+              personas={personas}
+              metadata={metadata}
+              isScoring={pending?.kind === "single"}
+              onScoreLead={handleScoreLead}
+            />
+          )}
+
+          {activeView === "batch" && (
+            <BatchPrioritizerView
+              batchResult={batchResult}
+              rowExplanation={rowExplanation}
+              metadata={metadata}
+              isBatchLoading={pending?.kind === "batch"}
+              isRowLoading={pending?.kind === "row"}
+              onUploadCsv={handleUploadCsv}
+              onLoadDemo={handleLoadDemo}
+              onInspectRow={handleInspectRow}
+            />
+          )}
+
+          {activeView === "governance" && <ModelCardView metadata={metadata} />}
+        </main>
       </div>
     </TooltipProvider>
   );

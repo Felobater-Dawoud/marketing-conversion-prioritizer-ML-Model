@@ -49,7 +49,7 @@ st.markdown(
         height: 0 !important;
       }
       html, body, .stApp, [data-testid="stAppViewContainer"], .main {
-        background-color: #FAF9F7 !important;
+        background-color: #FFFFFF !important;
         margin: 0 !important;
         padding: 0 !important;
       }
@@ -115,15 +115,19 @@ def main() -> None:
     sample_csv_path: Path = engine["sample_csv_path"]
     personas = engine["personas"]
 
-    # Initialize session state with a live scored default customer (zero mock data)
+    # Initialize session state with live single lead AND auto-loaded 200-row demo campaign
     if "initialized" not in st.session_state:
-        default_lead = dict(DEFAULT_PERSONAS[1]["lead"])  # Mid-Tier Active Lead
+        default_lead = dict(DEFAULT_PERSONAS[1]["lead"])  # Active Salaried default
+        demo_csv_text = sample_csv_path.read_text(encoding="utf-8")
+        demo_batch_res, demo_batch_df = score_batch_csv(
+            demo_csv_text, "sample_leads.csv", model, metadata
+        )
         st.session_state["initialized"] = True
         st.session_state["last_request_id"] = None
         st.session_state["single_lead"] = default_lead
         st.session_state["single_result"] = score_single_lead(default_lead, model, background, metadata)
-        st.session_state["batch_result"] = None
-        st.session_state["batch_df"] = None
+        st.session_state["batch_result"] = demo_batch_res
+        st.session_state["batch_df"] = demo_batch_df
         st.session_state["row_explanation"] = None
 
     mcp_component = get_frontend_component()
