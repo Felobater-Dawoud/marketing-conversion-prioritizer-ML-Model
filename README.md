@@ -2,7 +2,8 @@
 
 Pre-call conversion propensity scoring, ranked outbound campaign prioritization, and local SHAP explainability for retail banking term-deposit campaigns.
 
-**Live Application:** _Pending Streamlit Community Cloud deployment (updated upon launch)_
+**Live Application:** _Pending Streamlit Community Cloud deployment (updated upon launch)_  
+**Repository:** [Felobater-Dawoud/marketing-conversion-prioritizer-ML-Model](https://github.com/Felobater-Dawoud/marketing-conversion-prioritizer-ML-Model)
 
 ---
 
@@ -113,9 +114,12 @@ Evaluated once on the final 9,043 chronological test records (F1-optimal thresho
 - Python 3.12
 - Node.js 20+ (only required if modifying the React frontend)
 
-### 1. Run the Application
+### 1. Clone & Run the Application
 
 ```bash
+git clone https://github.com/Felobater-Dawoud/marketing-conversion-prioritizer-ML-Model.git
+cd marketing-conversion-prioritizer-ML-Model
+
 python -m venv .venv
 # Windows PowerShell:
 .\.venv\Scripts\Activate.ps1
@@ -148,7 +152,7 @@ npm run build
 
 Both `artifacts/` and `frontend/dist/` are intentionally committed so Streamlit Community Cloud serves the full React application without a Node.js build step:
 
-1. Push this repository to GitHub (`main` branch).
-2. In [share.streamlit.io](https://share.streamlit.io), create a new app pointing to `app.py` on branch `main`.
+1. Push `Felobater-Dawoud/marketing-conversion-prioritizer-ML-Model` to GitHub (`main` branch).
+2. In [share.streamlit.io](https://share.streamlit.io), create a new app pointing to `Felobater-Dawoud/marketing-conversion-prioritizer-ML-Model`, branch `main`, main file `app.py`.
 3. Under **Advanced settings**, select **Python 3.12** to match the pinned versions in `requirements.txt`.
 4. Deploy.
