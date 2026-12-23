@@ -2,7 +2,7 @@
 
 Pre-call conversion propensity scoring, ranked outbound campaign prioritization, and local SHAP explainability for retail banking term-deposit campaigns.
 
-**Live Application:** _Pending Streamlit Community Cloud deployment (updated upon launch)_  
+**Live Application:** [marketing-conversion-prioritizer-ml-model-vgomtz7v57zxe8aldwcb.streamlit.app](https://marketing-conversion-prioritizer-ml-model-vgomtz7v57zxe8aldwcb.streamlit.app/)  
 **Repository:** [Felobater-Dawoud/marketing-conversion-prioritizer-ML-Model](https://github.com/Felobater-Dawoud/marketing-conversion-prioritizer-ML-Model)
 
 ---
