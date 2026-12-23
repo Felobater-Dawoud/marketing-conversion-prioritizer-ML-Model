@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Marketing Conversion Prioritizer | Project Presentation</title>
+<style>
+:root{
+  --bg:#0b1220; --panel:#111d31; --panel2:#172640; --ink:#f4f7fb;
+  --muted:#b7c4d8; --accent:#55d6be; --accent2:#79a9ff; --line:#2b3d59;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.65}
+.deck{width:min(1100px,100%);margin:auto;padding:28px 22px 80px}
+.slide{
+  min-height:calc(100vh - 56px); margin:0 auto 28px; padding:clamp(28px,5vw,64px);
+  display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden;
+  background:linear-gradient(145deg,rgba(23,38,64,.98),rgba(17,29,49,.98));
+  border:1px solid var(--line);border-radius:24px;box-shadow:0 18px 55px rgba(0,0,0,.22);
+}
+.slide:before{content:"";position:absolute;width:340px;height:340px;border-radius:50%;background:rgba(85,214,190,.07);top:-190px;left:-120px}
+.slide:after{content:"";position:absolute;width:260px;height:260px;border-radius:50%;border:1px solid rgba(121,169,255,.12);bottom:-170px;right:-100px}
+.content{position:relative;z-index:1}
+.kicker{color:var(--accent);font-size:.9rem;font-weight:700;letter-spacing:.04em;margin-bottom:12px}
+h1{font-size:clamp(2.5rem,6vw,4.8rem);line-height:1.15;margin:0 0 20px}
+h2{font-size:clamp(1.8rem,4vw,3rem);line-height:1.2;margin:0 0 24px}
+h3{font-size:1.15rem;margin:0 0 8px;color:var(--accent)}
+p{font-size:clamp(1rem,1.7vw,1.2rem);color:var(--muted);margin:8px 0 16px}
+.lead{font-size:clamp(1.2rem,2.2vw,1.55rem);max-width:850px}
+.accent{color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:20px}
+.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card{background:rgba(8,17,31,.45);border:1px solid var(--line);border-radius:16px;padding:20px}
+.card p{font-size:1rem;margin-bottom:0}
+.big-number{font-size:2rem;font-weight:800;color:var(--accent);line-height:1.2}
+ul{margin:10px 0;padding-right:22px;color:var(--muted);font-size:1.08rem}
+li{margin:8px 0}
+.flow{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:26px 0}
+.step{background:#0c192b;border:1px solid var(--line);padding:14px 18px;border-radius:13px;text-align:center;min-width:145px;font-weight:700}
+.arrow{color:var(--accent);font-size:1.5rem}
+table{width:100%;border-collapse:collapse;margin-top:14px;background:rgba(8,17,31,.35);border-radius:14px;overflow:hidden}
+th,td{text-align:right;padding:13px 16px;border-bottom:1px solid var(--line)}
+th{color:var(--accent);background:rgba(85,214,190,.08)}
+td{color:var(--muted)}
+.note{border-right:4px solid var(--accent);padding:12px 18px;background:rgba(85,214,190,.07);border-radius:10px;margin-top:18px;color:var(--ink)}
+.warning{border-right-color:#ffbf69;background:rgba(255,191,105,.08)}
+.pill{display:inline-block;padding:6px 12px;border:1px solid rgba(85,214,190,.45);border-radius:99px;color:var(--accent);font-size:.9rem;margin:4px}
+.footer{position:absolute;bottom:22px;left:32px;color:#8293ac;font-size:.85rem}
+.controls{position:fixed;z-index:10;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:#101c30;border:1px solid var(--line);padding:8px 12px;border-radius:999px;box-shadow:0 8px 30px #0007}
+button{border:0;background:var(--accent);color:#071521;font-weight:800;padding:9px 16px;border-radius:999px;cursor:pointer;font-size:.95rem}
+button.secondary{background:#243754;color:var(--ink)}
+#counter{color:var(--muted);min-width:70px;text-align:center;font-size:.9rem}
+@media(max-width:700px){
+ .deck{padding:12px 10px 80px}.slide{min-height:88vh;padding:28px 22px;border-radius:18px}
+ .grid,.grid.three{grid-template-columns:1fr}.footer{bottom:12px;left:18px}
+ th,td{padding:10px 8px;font-size:.9rem}
+}
+@media print{
+ body{background:white;color:#111}.deck{width:100%;padding:0}
+ .slide{page-break-after:always;break-after:page;min-height:100vh;margin:0;border-radius:0;box-shadow:none;background:#111d31!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .controls{display:none}
+}
+</style>
+</head>
+<body>
+<main class="deck" id="deck">
+
+<section class="slide">
+ <div class="content">
+  <div class="kicker">مشروع تعلم آلي • تصنيف</div>
+  <h1>Marketing<br><span class="accent">Conversion</span><br>Prioritizer</h1>
+  <p class="lead">نظام يساعد فريق المبيعات على تحديد العملاء الأكثر احتمالًا لقبول العرض التسويقي، والتواصل معهم بالترتيب الصحيح.</p>
+  <div style="margin-top:24px"><span class="pill">Intermediate</span><span class="pill">Machine Learning</span><span class="pill">Explainable AI</span><span class="pill">Dashboard</span></div>
+ </div>
+ <div class="footer">01 / 10</div>
+</section>
+
+<section class="slide">
+ <div class="content">
+  <div class="kicker">01 • المشكلة</div>
+  <h2>ليه محتاجين المشروع ده؟</h2>
+  <p class="lead">تخيّل إن بنك عنده آلاف العملاء، وعايز يقدملهم منتج جديد، زي شهادة ادخار.</p>
+  <div class="grid three">
+   <div class="card"><div class="big-number">01</div><h3>عندنا وقت محدود</h3><p>فريق المبيعات مش هيقدر يكلم كل العملاء بنفس الدرجة من الاهتمام.</p></div>
+   <div class="card"><div class="big-number">02</div><h3>اهتمامات العملاء مختلفة</h3><p>في عملاء مهتمين بالعرض، وعملاء احتمال قبولهم ضعيف.</p></div>
+   <div class="card"><div class="big-number">03</div><h3>مجهود مهدور</h3><p>الاتصال بعملاء غير مهتمين ممكن يضيّع وقت ومجهود الفريق.</p></div>
+  </div>
+  <div class="note">المشكلة الأساسية: مين ممكن يقبل؟ وبنسبة قد ايه؟</div>
+ </div>
+ <div class="footer">02 / 10</div>
+</section>
+
+<section class="slide">
+ <div class="content">
+  <div class="kicker">02 • الحل المقترح</div>
+  <h2>إيه اللي النظام هيعمله؟</h2>
+  <p class="lead">هنستخدم بيانات حملات تسويقية سابقة لتدريب موديل يتوقع احتمالية قبول كل عميل للعرض.</p>
+  <div class="flow">
+   <div class="step">بيانات العميل</div><div class="arrow">←</div>
+   <div class="step">Machine Learning Model</div><div class="arrow">←</div>
+   <div class="step">احتمالية القبول</div>
+  </div>
+  <div class="card">
+   <h3>مثال على النتيجة</h3>
+   <div class="big-number">82%</div>
+   <p>الموديل يتوقع إن العميل عنده احتمال 82% لقبول العرض. بالتالي يظهر ضمن العملاء ذوي الأولوية العالية.</p>
+  </div>
+ </div>
+ <div class="footer">03 / 10</div>
+</section>
+
+<section class="slide">
+ <div class="content">
+  <div class="kicker">03 • نوع المشكلة</div>
+  <h2>Classification</h2>
+  <p class="lead">المطلوب من الموديل إنه يصنّف نتيجة العميل إلى فئتين:</p>
+  <div class="grid">
+   <div class="card"><div class="big-number">Yes / 1</div><h3>Accepted</h3><p>العميل وافق على العرض أو اشترك في المنتج.</p></div>
+   <div class="card"><div class="big-number">No / 0</div><h3>Not Accepted</h3><p>العميل لم يوافق على العرض.</p></div>
+  </div>
+  <div class="note">وبجانب التصنيف، نقدر نستخدم احتمالات الموديل (predict_proba) عشان نرتّب العملاء حسب فرصة قبولهم.</div>
+ </div>
+ <div class="footer">04 / 10</div>
+</section>
+
+<section class="slide">
+ <div class="content">
+  <div class="kicker">04 • مصدر البيانات</div>
+  <h2>UCI Bank Marketing Dataset</h2>
+  <p class="lead">هنستخدم بيانات حملات تسويقية لبنك، وبتحتوي على معلومات عن العملاء ونتيجة التواصل التسويقي معاهم.</p>
+  <div class="grid">
+   <div class="card"><h3>معلومات العميل</h3><ul><li>العمر (Age)</li><li>الوظيفة (Job)</li><li>الحالة الاجتماعية (Marital)</li><li>التعليم (Education)</li><li>رصيد الحساب (Balance)</li></ul></div>
+   <div class="card"><h3>معلومات الحملة</h3><ul><li>عدد مرات التواصل (Campaign)</li><li>التواصل في حملات سابقة (Previous)</li><li>نوع التواصل ونتائجه السابقة</li><li>نتيجة الاشتراك (y)</li></ul></div>
+  </div>
+  <div class="note">العمود <b>y</b> هو النتيجة اللي عايزين الموديل يتعلم يتوقعها.</div>
+ </div>
+ <div class="footer">05 / 10</div>
+</section>
+
+<section class="slide">
+ <div class="content">
+  <div class="kicker">05 • من البيانات للتوقع</div>
+  <h2>خطوات بناء الموديل</h2>
+  <div class="flow">
+   <div class="step">فهم البيانات</div><div class="arrow">←</div>
+   <div class="step">تنظيف وتجهيز</div><div class="arrow">←</div>
+   <div class="step">تدريب الموديل بأكتر من طريقة</div>
+  </div>
+  <div class="flow">
+   <div class="step">تقييم النتائج</div><div class="arrow">←</div>
+   <div class="step">تفسير التوقعات</div><div class="arrow">←</div>
+   <div class="step">عرضها في Dashboard</div>
+  </div>
+ </div>
+ <div class="footer">06 / 10</div>
+</section>
+
+<section class="slide">
+ <div class="content">
+  <div class="kicker">06 • تقييم النموذج</div>
+  <h2>إزاي نعرف إن الموديل كويس؟</h2>
+  <div class="grid">
+   <div class="card"><h3>Precision</h3><p>من العملاء اللي الموديل توقع إنهم هيقبلوا، كام واحد وافق فعلًا؟</p></div>
+   <div class="card"><h3>Recall</h3><p>من كل العملاء اللي وافقوا فعلًا، الموديل قدر يكتشف كام واحد؟</p></div>
+   <div class="card"><h3>F1-score</h3><p>مقياس بيوازن بين Precision وRecall.</p></div>
+  </div>
+ </div>
+ <div class="footer">07 / 10</div>
+</section>
+
+<section class="slide">
+ <div class="content">
+  <div class="kicker">07 • Explainable AI</div>
+  <h2>مش بس نتوقع… نفهم السبب كمان</h2>
+  <p class="lead">XAI معناها إننا نحاول نحدد الـ Features اللي ساهمت في قرار الموديل، بدل ما نعرض رقم من غير تفسير.</p>
+  <div class="card">
+   <h3>مثال توضيحي</h3>
+   <p>الموديل توقّع إن العميل عنده فرصة عالية لقبول العرض. نقدر نعرض أهم العوامل اللي أثّرت في التوقع، زي خصائص العميل أو تفاعله السابق مع الحملات.</p>
+  </div>
+  <div class="note">استخدمنا مكتبة SHAP لتوضيح تأثير الخصائص على التوقع. والتفسير بيوضح ارتباطات تعلّمها الموديل.</div>
+ </div>
+ <div class="footer">08 / 10</div>
+</section>
+
+<section class="slide">
+ <div class="content">
+  <div class="kicker">08 • التطبيق</div>
+  <h2>Sales Dashboard</h2>
+  <p class="lead">هنعرض نتائج الموديل في لوحة تحكم بسيطة تساعد فريق المبيعات يرتّب فرص التواصل.</p>
+  <table>
+   <thead><tr><th>العميل</th><th>احتمالية القبول</th><th>الأولوية</th></tr></thead>
+   <tbody>
+    <tr><td>Customer A</td><td>92%</td><td><span class="accent">High</span></td></tr>
+    <tr><td>Customer B</td><td>85%</td><td><span class="accent">High</span></td></tr>
+    <tr><td>Customer C</td><td>43%</td><td>Medium</td></tr>
+    <tr><td>Customer D</td><td>12%</td><td>Low</td></tr>
+   </tbody>
+  </table>
+  <p>الموظف يقدر يشوف ترتيب العملاء، واحتمالية القبول، وأهم العوامل المؤثرة في التوقع.</p>
+ </div>
+ <div class="footer">09 / 10</div>
+</section>
+
+</main>
+<nav class="controls" aria-label="Presentation controls">
+ <button class="secondary" id="prev" type="button">السابق</button>
+ <span id="counter">1 / 10</span>
+ <button id="next" type="button">التالي</button>
+</nav>
+<script>
+const slides=[...document.querySelectorAll('.slide')];
+let current=0;
+function show(i){
+ current=Math.max(0,Math.min(slides.length-1,i));
+ slides[current].scrollIntoView({behavior:'smooth',block:'start'});
+ document.getElementById('counter').textContent=`${current+1} / ${slides.length}`;
+ document.getElementById('prev').disabled=current===0;
+ document.getElementById('next').disabled=current===slides.length-1;
+}
+document.getElementById('prev').addEventListener('click',()=>show(current-1));
+document.getElementById('next').addEventListener('click',()=>show(current+1));
+document.addEventListener('keydown',e=>{
+ if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();show(current+1)}
+ if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();show(current-1)}
+});
+const observer=new IntersectionObserver(entries=>{
+ entries.forEach(entry=>{
+  if(entry.isIntersecting){current=slides.indexOf(entry.target);document.getElementById('counter').textContent=`${current+1} / ${slides.length}`;document.getElementById('prev').disabled=current===0;document.getElementById('next').disabled=current===slides.length-1;}
+ });
+},{threshold:.6});
+slides.forEach(s=>observer.observe(s));
+show(0);
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+# Python virtual environments & bytecode
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Frontend dependencies & caches (NOTE: frontend/dist/ is intentionally tracked for Streamlit Cloud)
+frontend/node_modules/
+frontend/.vite/
+frontend/*.local
+*.tsbuildinfo
+
+# Raw UCI dataset archives (regenerated locally; artifacts/sample_leads.csv is tracked)
+data/
+bank-full.csv
+bank+marketing.zip
+bank.zip
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

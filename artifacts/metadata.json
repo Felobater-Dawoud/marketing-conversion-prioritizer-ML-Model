@@ -1,0 +1,538 @@
+{
+  "project_name": "Marketing Conversion Prioritizer",
+  "seed": 42,
+  "dataset": {
+    "source": "UCI Bank Marketing (bank-full.csv)",
+    "citation": "Moro, Cortez & Rita (2014)",
+    "period": "May 2008 \u2013 Nov 2010",
+    "license": "CC BY 4.0",
+    "total_rows": 45211,
+    "overall_positive_rate": 0.117,
+    "splits": {
+      "train": {
+        "rows": 31647,
+        "positive_rate": 0.0581
+      },
+      "val": {
+        "rows": 4521,
+        "positive_rate": 0.1312
+      },
+      "test": {
+        "rows": 9043,
+        "positive_rate": 0.3158
+      }
+    }
+  },
+  "model": {
+    "name": "LogisticRegression",
+    "stage": "tuned",
+    "use_fe": false,
+    "complexity": "49 non-zero coefs",
+    "best_params": {
+      "clf__C": 10,
+      "clf__class_weight": null
+    },
+    "calibration": "isotonic",
+    "calibration_cv_brier": {
+      "sigmoid": 0.11413,
+      "isotonic": 0.11077
+    },
+    "shap_explainer": "LinearExplainer",
+    "shap_base_value": -3.0741,
+    "raw_features": [
+      "age",
+      "job",
+      "marital",
+      "education",
+      "default",
+      "balance",
+      "housing",
+      "loan",
+      "contact",
+      "day",
+      "month",
+      "campaign",
+      "pdays",
+      "previous",
+      "poutcome"
+    ]
+  },
+  "thresholds": {
+    "f1_optimal": 0.15,
+    "high": 0.234,
+    "medium": 0.1348,
+    "high_quantile": 0.9,
+    "medium_quantile": 0.7
+  },
+  "targets": {
+    "roc_auc_min": 0.7,
+    "lift_at_10_min": 2.0,
+    "ece_max": 0.05
+  },
+  "metrics": {
+    "test": {
+      "roc_auc": 0.7066,
+      "pr_auc": 0.4631,
+      "accuracy": 0.7003,
+      "majority_class_accuracy": 0.6842,
+      "precision": 0.5456,
+      "recall": 0.306,
+      "f1": 0.3921,
+      "lift_at_10": 1.5341,
+      "precision_at_10": 0.4845,
+      "recall_at_10": 0.1534,
+      "lift_at_20": 1.7163,
+      "recall_at_20": 0.3431,
+      "brier_before": 0.2564,
+      "brier_after": 0.2595,
+      "ece_before": 0.235,
+      "ece_after": 0.2215,
+      "confusion_matrix": {
+        "tn": 5459,
+        "fp": 728,
+        "fn": 1982,
+        "tp": 874
+      }
+    },
+    "validation": {
+      "brier_before": 0.1089,
+      "brier_after": 0.1042,
+      "ece_before": 0.0491,
+      "ece_after": 0.0
+    },
+    "ranking_table": [
+      {
+        "top_k_pct": 5,
+        "customers": 452,
+        "precision_at_k": 0.4624,
+        "recall_at_k": 0.0732,
+        "lift_at_k": 1.4641
+      },
+      {
+        "top_k_pct": 10,
+        "customers": 904,
+        "precision_at_k": 0.4845,
+        "recall_at_k": 0.1534,
+        "lift_at_k": 1.5341
+      },
+      {
+        "top_k_pct": 20,
+        "customers": 1808,
+        "precision_at_k": 0.542,
+        "recall_at_k": 0.3431,
+        "lift_at_k": 1.7163
+      },
+      {
+        "top_k_pct": 30,
+        "customers": 2712,
+        "precision_at_k": 0.524,
+        "recall_at_k": 0.4975,
+        "lift_at_k": 1.659
+      },
+      {
+        "top_k_pct": 50,
+        "customers": 4521,
+        "precision_at_k": 0.4563,
+        "recall_at_k": 0.7223,
+        "lift_at_k": 1.4448
+      }
+    ],
+    "priority_bands": [
+      {
+        "band": "High",
+        "customers": 1393,
+        "acceptances": 745,
+        "acceptance_rate": 0.5348,
+        "lift": 1.6934
+      },
+      {
+        "band": "Medium",
+        "customers": 514,
+        "acceptances": 293,
+        "acceptance_rate": 0.57,
+        "lift": 1.8049
+      },
+      {
+        "band": "Low",
+        "customers": 7136,
+        "acceptances": 1818,
+        "acceptance_rate": 0.2548,
+        "lift": 0.8067
+      }
+    ],
+    "model_comparison": [
+      {
+        "model": "LogisticRegression",
+        "stage": "tuned",
+        "cv_auc": 0.5696,
+        "cv_std": 0.0382,
+        "val_auc": 0.6891,
+        "val_pr_auc": 0.3,
+        "train_time_s": 35.734,
+        "complexity": "49 non-zero coefs"
+      },
+      {
+        "model": "LogisticRegression",
+        "stage": "default",
+        "cv_auc": 0.569,
+        "cv_std": 0.039,
+        "val_auc": 0.6886,
+        "val_pr_auc": 0.2991,
+        "train_time_s": 0.435,
+        "complexity": "49 non-zero coefs"
+      },
+      {
+        "model": "RandomForest",
+        "stage": "tuned",
+        "cv_auc": 0.5579,
+        "cv_std": 0.0365,
+        "val_auc": 0.6541,
+        "val_pr_auc": 0.2422,
+        "train_time_s": 69.756,
+        "complexity": "200 trees, 77580 nodes"
+      },
+      {
+        "model": "RandomForest",
+        "stage": "default",
+        "cv_auc": 0.5259,
+        "cv_std": 0.0152,
+        "val_auc": 0.644,
+        "val_pr_auc": 0.2266,
+        "train_time_s": 1.43,
+        "complexity": "100 trees, 682754 nodes"
+      },
+      {
+        "model": "DecisionTree",
+        "stage": "tuned",
+        "cv_auc": 0.5407,
+        "cv_std": 0.0304,
+        "val_auc": 0.5593,
+        "val_pr_auc": 0.1475,
+        "train_time_s": 9.32,
+        "complexity": "depth=5, leaves=13"
+      },
+      {
+        "model": "DecisionTree",
+        "stage": "default",
+        "cv_auc": 0.5008,
+        "cv_std": 0.0038,
+        "val_auc": 0.4937,
+        "val_pr_auc": 0.1299,
+        "train_time_s": 0.542,
+        "complexity": "depth=41, leaves=3142"
+      }
+    ],
+    "global_shap": [
+      {
+        "feature": "month",
+        "mean_abs_shap": 0.7243,
+        "eda_spread": 0.5802
+      },
+      {
+        "feature": "pdays",
+        "mean_abs_shap": 0.2756,
+        "eda_spread": 0.0
+      },
+      {
+        "feature": "poutcome",
+        "mean_abs_shap": 0.2241,
+        "eda_spread": 0.147
+      },
+      {
+        "feature": "marital",
+        "mean_abs_shap": 0.1704,
+        "eda_spread": 0.0255
+      },
+      {
+        "feature": "age",
+        "mean_abs_shap": 0.0965,
+        "eda_spread": 0.0183
+      },
+      {
+        "feature": "job",
+        "mean_abs_shap": 0.0929,
+        "eda_spread": 0.0696
+      },
+      {
+        "feature": "education",
+        "mean_abs_shap": 0.0834,
+        "eda_spread": 0.0268
+      },
+      {
+        "feature": "loan",
+        "mean_abs_shap": 0.0594,
+        "eda_spread": 0.0142
+      },
+      {
+        "feature": "balance",
+        "mean_abs_shap": 0.0592,
+        "eda_spread": 0.0312
+      },
+      {
+        "feature": "previous",
+        "mean_abs_shap": 0.0585,
+        "eda_spread": 0.0
+      }
+    ],
+    "fairness_subgroups": {
+      "age_group": [
+        {
+          "group": "25-34",
+          "n": 3190,
+          "actual": 0.2884,
+          "predicted": 0.1739,
+          "share_in_top20": 0.1975
+        },
+        {
+          "group": "35-44",
+          "n": 2380,
+          "actual": 0.2798,
+          "predicted": 0.1575,
+          "share_in_top20": 0.1634
+        },
+        {
+          "group": "45-54",
+          "n": 1383,
+          "actual": 0.3232,
+          "predicted": 0.1699,
+          "share_in_top20": 0.1692
+        },
+        {
+          "group": "55-64",
+          "n": 1009,
+          "actual": 0.3895,
+          "predicted": 0.2215,
+          "share_in_top20": 0.2755
+        },
+        {
+          "group": "65+",
+          "n": 666,
+          "actual": 0.4174,
+          "predicted": 0.3101,
+          "share_in_top20": 0.4159
+        },
+        {
+          "group": "<25",
+          "n": 415,
+          "actual": 0.3663,
+          "predicted": 0.1845,
+          "share_in_top20": 0.2386
+        }
+      ],
+      "marital": [
+        {
+          "group": "divorced",
+          "n": 922,
+          "actual": 0.3124,
+          "predicted": 0.1999,
+          "share_in_top20": 0.2484
+        },
+        {
+          "group": "married",
+          "n": 4825,
+          "actual": 0.3072,
+          "predicted": 0.1749,
+          "share_in_top20": 0.1859
+        },
+        {
+          "group": "single",
+          "n": 3296,
+          "actual": 0.3295,
+          "predicted": 0.1951,
+          "share_in_top20": 0.237
+        }
+      ],
+      "job": [
+        {
+          "group": "admin.",
+          "n": 1204,
+          "actual": 0.2957,
+          "predicted": 0.1775,
+          "share_in_top20": 0.2002
+        },
+        {
+          "group": "blue-collar",
+          "n": 1566,
+          "actual": 0.1775,
+          "predicted": 0.1127,
+          "share_in_top20": 0.0785
+        },
+        {
+          "group": "entrepreneur",
+          "n": 191,
+          "actual": 0.2356,
+          "predicted": 0.124,
+          "share_in_top20": 0.1361
+        },
+        {
+          "group": "housemaid",
+          "n": 209,
+          "actual": 0.3014,
+          "predicted": 0.2026,
+          "share_in_top20": 0.2057
+        },
+        {
+          "group": "management",
+          "n": 1901,
+          "actual": 0.3751,
+          "predicted": 0.206,
+          "share_in_top20": 0.2457
+        },
+        {
+          "group": "retired",
+          "n": 897,
+          "actual": 0.4192,
+          "predicted": 0.3015,
+          "share_in_top20": 0.4214
+        },
+        {
+          "group": "self-employed",
+          "n": 274,
+          "actual": 0.3212,
+          "predicted": 0.2068,
+          "share_in_top20": 0.2555
+        },
+        {
+          "group": "services",
+          "n": 710,
+          "actual": 0.2648,
+          "predicted": 0.1182,
+          "share_in_top20": 0.0873
+        },
+        {
+          "group": "student",
+          "n": 522,
+          "actual": 0.3985,
+          "predicted": 0.2095,
+          "share_in_top20": 0.272
+        },
+        {
+          "group": "technician",
+          "n": 1249,
+          "actual": 0.3275,
+          "predicted": 0.1807,
+          "share_in_top20": 0.201
+        },
+        {
+          "group": "unemployed",
+          "n": 261,
+          "actual": 0.4406,
+          "predicted": 0.2361,
+          "share_in_top20": 0.3333
+        },
+        {
+          "group": "unknown",
+          "n": 59,
+          "actual": 0.2881,
+          "predicted": 0.2633,
+          "share_in_top20": 0.2881
+        }
+      ]
+    }
+  },
+  "categories": {
+    "job": [
+      "admin.",
+      "blue-collar",
+      "entrepreneur",
+      "housemaid",
+      "management",
+      "retired",
+      "self-employed",
+      "services",
+      "student",
+      "technician",
+      "unemployed",
+      "unknown"
+    ],
+    "marital": [
+      "divorced",
+      "married",
+      "single"
+    ],
+    "education": [
+      "primary",
+      "secondary",
+      "tertiary",
+      "unknown"
+    ],
+    "default": [
+      "no",
+      "yes"
+    ],
+    "housing": [
+      "no",
+      "yes"
+    ],
+    "loan": [
+      "no",
+      "yes"
+    ],
+    "contact": [
+      "cellular",
+      "telephone",
+      "unknown"
+    ],
+    "month": [
+      "apr",
+      "aug",
+      "dec",
+      "feb",
+      "jan",
+      "jul",
+      "jun",
+      "mar",
+      "may",
+      "nov",
+      "oct"
+    ],
+    "poutcome": [
+      "failure",
+      "other",
+      "success",
+      "unknown"
+    ]
+  },
+  "train_ranges": {
+    "age": [
+      19.0,
+      94.0
+    ],
+    "balance": [
+      -8019.0,
+      98417.0
+    ],
+    "day": [
+      1.0,
+      31.0
+    ],
+    "campaign": [
+      1.0,
+      63.0
+    ],
+    "pdays": [
+      -1.0,
+      335.0
+    ],
+    "previous": [
+      0.0,
+      275.0
+    ]
+  },
+  "governance": {
+    "leakage_controls": [
+      "`duration` strictly removed \u2014 call length is only observed after dialing.",
+      "`campaign` passed raw (`>= 1`); `mcp_utils.engineer()` derives `prior_contacts = campaign - 1` cleanly without double transformation.",
+      "`unknown` categories preserved as informative labels rather than imputed away.",
+      "`pdays = -1` treated as a 'never contacted previously' sentinel, never as a continuous negative day count.",
+      "All imputers, 1st/99th percentile Winsorizers, scalers, and encoders fit strictly on chronological training folds.",
+      "Isotonic calibration and High/Medium/Low cut-offs fit on the separate validation window; test set evaluated once."
+    ],
+    "caveats": [
+      "Temporal base-rate shift: acceptance rate rose from 5.8% (train) and 13.1% (val) to 31.6% (test), explaining why test ECE (0.2215) exceeds the pre-modeling 0.05 target despite strong validation calibration and ROC-AUC > 0.70.",
+      "Observational selection bias: dataset contains only customers previously contacted by one Portuguese bank (2008\u20132010).",
+      "SHAP attributions reflect raw linear model log-odds associations (monotone input to calibrated probability), not causal effects.",
+      "Quasi-sensitive attributes (`age`, `marital`, `job`) should be monitored across priority bands to avoid under-serving subgroups."
+    ]
+  }
+}
