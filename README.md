@@ -82,7 +82,7 @@ Defined prior to training and evaluated once on the untouched chronological test
 | `'unknown'` category labels | 52,124 | 52,124 | Preserved explicitly as informative categories (e.g., `poutcome = unknown` matches `pdays = -1` in 99.99% of cases) |
 | Negative balances (overdrafts) | 3,766 | 3,766 | Legitimate banking overdrafts retained; bounded via train-fitted winsorization |
 | Invalid ranges (`age < 18`, impossible dates, `campaign < 1`, `pdays < -1`) | 0 | 0 | Enforced via `mcp_utils.validate_input()` on all live single and batch inputs |
-| Heavy-tailed numeric outliers (`|z| > 3`) | `balance` (745), `campaign` (840), `pdays` (1,723), `previous` (582) | Handled in-pipeline | Rows kept; numeric features capped at training 1st/99th percentiles (`Winsorizer`) and standardized |
+| Heavy-tailed numeric outliers (`abs(z) > 3`) | `balance` (745), `campaign` (840), `pdays` (1,723), `previous` (582) | Handled in-pipeline | Rows kept; numeric features capped at training 1st/99th percentiles (`Winsorizer`) and standardized |
 
 ---
 
@@ -158,7 +158,7 @@ To prevent any ambiguity between what was evaluated in ablation and what runs in
 
 | Pipeline Stage | Selected Production Pipeline (`USE_FE = False`, Active) | Ablated Feature-Engineered Candidate (`USE_FE = True`, Not Selected) |
 | --- | --- | --- |
-| Input Selection | `mcp_utils.select_raw()` validates and selects the 15 raw pre-call columns (`duration` strictly excluded) | `mcp_utils.engineer()` transforms raw inputs into `prior_contacts = campaign - 1`, `contacted_before = (pdays != -1)`, `pdays_clean` (`-1 -> NaN`), `log_balance = sign(balance) * log1p(\|balance\|)`, `negative_balance`, `has_debt`, and `age_group` |
+| Input Selection | `mcp_utils.select_raw()` validates and selects the 15 raw pre-call columns (`duration` strictly excluded) | `mcp_utils.engineer()` transforms raw inputs into `prior_contacts = campaign - 1`, `contacted_before = (pdays != -1)`, `pdays_clean` (`-1 -> NaN`), `log_balance = sign(balance) * log1p(abs(balance))`, `negative_balance`, `has_debt`, and `age_group` |
 | Numeric Preprocessing | `SimpleImputer(median)` → train-fitted `Winsorizer(0.01, 0.99)` → `StandardScaler` on `age, balance, campaign, pdays, previous`; median impute + scale on `day` | Same winsorize + scale pipeline applied to `age, log_balance, prior_contacts, pdays_clean, previous`; passthrough on binary flags |
 | Categorical Encoding | `OneHotEncoder(handle_unknown="ignore", sparse_output=False)` on 9 raw categoricals (preserving `'unknown'`) → **49 encoded features** | Same encoder on 9 raw categoricals + `age_group` |
 | Role of `engineer()` in Production | Not in `model_pipeline.joblib` scoring path; used in `mcp_utils.shap_contributions()` and offline error/subgroup fairness diagnostics (`age_group`, `log_balance`, `prior_contacts`). `validate_input()` enforces raw `campaign >= 1` and `pdays >= -1` so no double-transformation ever occurs. | Evaluated in 4-fold `TimeSeriesSplit` ablation below |
